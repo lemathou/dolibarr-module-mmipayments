@@ -1,0 +1,32 @@
+diff --git a/htdocs/core/class/html.formmail.class.php b/htdocs/core/class/html.formmail.class.php
+index 2607e8ecdc0..483fe1bf733 100644
+--- a/htdocs/core/class/html.formmail.class.php
++++ b/htdocs/core/class/html.formmail.class.php
+@@ -641,7 +641,7 @@ class FormMail extends Form
+ 
+ 						// Add also email aliases from the c_email_senderprofile table
+ 						$sql = "SELECT rowid, label, email FROM ".$this->db->prefix()."c_email_senderprofile";
+-						$sql .= " WHERE active = 1 AND (private = 0 OR private = ".((int) $user->id).") AND entity IN (".getEntity('c_email_senderprofile').")";
++						$sql .= " WHERE active = 1 AND (private = 0 OR private = ".((int) $user->id).")";
+ 						$sql .= " ORDER BY position";
+ 						$resql = $this->db->query($sql);
+ 						if ($resql) {
+@@ -909,6 +909,9 @@ class FormMail extends Form
+ 				} else {
+ 					$langs->loadLangs(array('paypal', 'other'));
+ 					$typeforonlinepayment = 'free';
++					if ($this->param["models"] == 'propal' || $this->param["models"] == 'propal_send') {
++						$typeforonlinepayment = 'propal'; // TODO use detection on something else than template
++					}
+ 					if ($this->param["models"] == 'order' || $this->param["models"] == 'order_send') {
+ 						$typeforonlinepayment = 'order'; // TODO use detection on something else than template
+ 					}
+@@ -1632,7 +1635,7 @@ class FormMail extends Form
+ 
+ 		$parameters = array();
+ 		$tmparray = getCommonSubstitutionArray($outputlangs, 0, null, $object);
+-		complete_substitutions_array($tmparray, $outputlangs, $object, $parameters);
++		complete_substitutions_array($tmparray, $outputlangs, null, $parameters);
+ 
+ 		$this->substit = $tmparray;
+ 

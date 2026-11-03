@@ -1,0 +1,29 @@
+diff --git a/htdocs/compta/paiement/class/paiement.class.php b/htdocs/compta/paiement/class/paiement.class.php
+index 156e54e4ac3..4bbe9d83359 100644
+--- a/htdocs/compta/paiement/class/paiement.class.php
++++ b/htdocs/compta/paiement/class/paiement.class.php
+@@ -319,6 +319,12 @@ class Paiement extends CommonObject
+ 			}
+ 		}
+ 
++		// Added by MMI Mathieu Moulin iProspective
++		// MMIPayment for order & propal : Permit to specify only an amount
++		if (empty($amounts) && !empty($this->amount)) {
++			$totalamount = $this->amount;
++			$totalamount_converted = $this->amount;
++		}
+ 
+ 		$totalamount = price2num($totalamount);
+ 		$totalamount_converted = price2num($totalamount_converted);
+@@ -748,11 +754,6 @@ class Paiement extends CommonObject
+ 				if (!$error) {
+ 					$linkaddedforthirdparty = array();
+ 					foreach ($this->amounts as $key => $value) {  // We should have invoices always for same third party but we loop in case of.
+-						// Skip the invoices that were listed but not paid, the same way create() does. Without this,
+-						// a 'company' link is added to the bank line for a third party that received no payment.
+-						if (!is_numeric($value) || $value == 0) {
+-							continue;
+-						}
+ 						if ($mode == 'payment') {
+ 							$fac = new Facture($this->db);
+ 							$fac->fetch($key);
