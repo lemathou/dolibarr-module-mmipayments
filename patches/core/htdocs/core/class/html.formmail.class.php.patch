@@ -1,0 +1,23 @@
+diff --git a/htdocs/core/class/html.formmail.class.php b/htdocs/core/class/html.formmail.class.php
+index 65385b5f116..9b9affdd93f 100644
+--- a/htdocs/core/class/html.formmail.class.php
++++ b/htdocs/core/class/html.formmail.class.php
+@@ -926,6 +926,9 @@ class FormMail extends Form
+ 				} else {
+ 					$langs->loadLangs(array('paypal', 'other'));
+ 					$typeforonlinepayment = 'free';
++					if ($this->param["models"] == 'propal' || $this->param["models"] == 'propal_send') {
++						$typeforonlinepayment = 'propal'; // TODO use detection on something else than template
++					}
+ 					if ($this->param["models"] == 'order' || $this->param["models"] == 'order_send') {
+ 						$typeforonlinepayment = 'order'; // TODO use detection on something else than template
+ 					}
+@@ -1835,7 +1838,7 @@ class FormMail extends Form
+ 
+ 		$parameters = array();
+ 		$tmparray = getCommonSubstitutionArray($outputlangs, 0, null, $object);
+-		complete_substitutions_array($tmparray, $outputlangs, $object, $parameters);
++		complete_substitutions_array($tmparray, $outputlangs, null, $parameters);
+ 
+ 		$this->substit = $tmparray;
+ 
