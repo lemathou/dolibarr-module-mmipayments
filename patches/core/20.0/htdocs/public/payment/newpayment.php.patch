@@ -1,24 +1,14 @@
 diff --git a/htdocs/public/payment/newpayment.php b/htdocs/public/payment/newpayment.php
-index 87fe3f64468..9073f76d342 100644
+index cbf12d63bcf..475a866bedb 100644
 --- a/htdocs/public/payment/newpayment.php
 +++ b/htdocs/public/payment/newpayment.php
-@@ -516,9 +516,6 @@ if ($action == 'charge' && isModEnabled('stripe')) {
- 
- 	$error = 0;
- 	$errormessage = '';
--	$customer = null;
--	$charge = null;
--	$paymentintent = null;
- 
- 	// When using the old Charge API architecture
- 	if (!getDolGlobalInt('STRIPE_USE_INTENT_WITH_AUTOMATIC_CONFIRMATION')) {
-@@ -1040,6 +1037,150 @@ if (!$source) {
+@@ -1037,6 +1037,150 @@ if (!$source) {
  	// as they don't exists (buyer is unknown, tag is free).
  }
  
 +// Added by MMI Mathieu Moulin iProspective
 +// Payment on customer propal
-+if ($source == 'propal') {
++if (getDolGlobalString('MMI_PAYMENTS_PROPAL_ONLINE', '1') && $source == 'propal') {
 +	$found = true;
 +	$langs->load("propal");
 +
@@ -163,7 +153,7 @@ index 87fe3f64468..9073f76d342 100644
  
  // Payment on a Sale Order
  if ($source == 'order') {
-@@ -1059,7 +1200,10 @@ if ($source == 'order') {
+@@ -1056,7 +1200,10 @@ if ($source == 'order') {
  	$object = $order;
  
  	if ($action != 'dopayment') { // Do not change amount if we just click on first dopayment
@@ -175,7 +165,7 @@ index 87fe3f64468..9073f76d342 100644
  		if (GETPOST("amount", 'alpha')) {
  			$amount = GETPOST("amount", 'alpha');
  		}
-@@ -1111,31 +1255,49 @@ if ($source == 'order') {
+@@ -1108,31 +1255,49 @@ if ($source == 'order') {
  	}
  	print '</td></tr>'."\n";
  
@@ -247,16 +237,7 @@ index 87fe3f64468..9073f76d342 100644
  
  	// Shipping address
  	$shipToName = $order->thirdparty->name;
-@@ -1801,7 +1963,7 @@ if ($source == 'donation') {
- 	// Debitor
- 	print '<tr class="CTableRow2"><td class="CTableRow2">'.$langs->trans("ThirdParty");
- 	print '</td><td class="CTableRow2"><b>';
--	if (!empty($don->societe)) {
-+	if ($don->morphy == 'mor' && !empty($don->societe)) {
- 		print $don->societe;
- 	} else {
- 		print $don->getFullName($langs);
-@@ -2113,7 +2275,10 @@ if ($action != 'dopayment') {
+@@ -2110,7 +2275,10 @@ if ($action != 'dopayment') {
  			print $hookmanager->resPrint;
  		}
  
@@ -268,7 +249,7 @@ index 87fe3f64468..9073f76d342 100644
  			print '<br><br><div class="amountpaymentcomplete size12x wrapimp">'.$langs->trans("OrderBilled").'</div>';
  		} elseif ($source == 'invoice' && $object->paye) {
  			print '<br><br><div class="amountpaymentcomplete size12x wrapimp">'.$langs->trans("InvoicePaid").'</div>';
-@@ -2135,7 +2300,8 @@ if ($action != 'dopayment') {
+@@ -2132,7 +2300,8 @@ if ($action != 'dopayment') {
  
  			// This hook is used to add Button to newpayment.php for external payment modules (ie Payzen, ...)
  			$parameters = [
