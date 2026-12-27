@@ -1,0 +1,135 @@
+diff --git a/htdocs/public/payment/paymentok.php b/htdocs/public/payment/paymentok.php
+index 79fce050cc5..0d1658e8eeb 100644
+--- a/htdocs/public/payment/paymentok.php
++++ b/htdocs/public/payment/paymentok.php
+@@ -287,7 +287,6 @@ if (isModEnabled('paypal')) {
+ 			if (!empty($paymentType)) {
+ 				dol_syslog("We call GetExpressCheckoutDetails", LOG_DEBUG, 0, '_payment');
+ 				$resArray = getDetails($onlinetoken);
+-				//var_dump($resarray);
+ 
+ 				$ack = strtoupper($resArray["ACK"]);
+ 				if ($ack == "SUCCESS" || $ack == "SUCCESSWITHWARNING") {
+@@ -399,7 +398,7 @@ if (empty($paymentType)) {
+ 
+ $fulltag = $FULLTAG;
+ $tmptag = dolExplodeIntoArray($fulltag, '.', '=');
+-
++//var_dump($tmptag);
+ 
+ dol_syslog("ispaymentok=".$ispaymentok." tmptag=".var_export($tmptag, true), LOG_DEBUG, 0, '_payment');
+ 
+@@ -407,23 +406,6 @@ dol_syslog("ispaymentok=".$ispaymentok." tmptag=".var_export($tmptag, true), LOG
+ // Set $appli for emails title
+ $appli = $mysoc->name;
+ 
+-// A transaction of the payment service is recorded only once: refuse it if a payment already uses it
+-if ($ispaymentok && !empty($TRANSACTIONID)) {
+-	$sqltransaction = "SELECT p.rowid FROM ".MAIN_DB_PREFIX."paiement as p";
+-	$sqltransaction .= " WHERE p.ext_payment_id = '".$db->escape($TRANSACTIONID)."' OR p.ext_payment_id LIKE '".$db->escape($db->escapeforlike($TRANSACTIONID)).":%'";
+-	$sqltransaction .= " UNION";
+-	$sqltransaction .= " SELECT pd.rowid FROM ".MAIN_DB_PREFIX."payment_donation as pd";
+-	$sqltransaction .= " WHERE pd.ext_payment_id = '".$db->escape($TRANSACTIONID)."' OR pd.ext_payment_id LIKE '".$db->escape($db->escapeforlike($TRANSACTIONID)).":%'";
+-	$resqltransaction = $db->query($sqltransaction);
+-	if (!$resqltransaction || $db->num_rows($resqltransaction) > 0) {
+-		dol_syslog("The transaction ".$TRANSACTIONID." is already used by a recorded payment (or the check failed), so it is not recorded again", LOG_WARNING, 0, '_payment');
+-		$ispaymentok = false;
+-		$ErrorCode = "ALREADYRECORDED";
+-		$ErrorShortMsg = "Payment already recorded";
+-		$ErrorLongMsg = "The transaction ".$TRANSACTIONID." of the payment service was already recorded for a payment. It is not recorded again.";
+-	}
+-}
+-
+ 
+ // Make complementary actions (post payment actions if payment is ok)
+ $ispostactionok = 0;
+@@ -1022,6 +1004,89 @@ if ($ispaymentok) {
+ 			$postactionmessages[] = 'Invoice paid '.$tmptag['INV'].' was not found';
+ 			$ispostactionok = -1;
+ 		}
++	} elseif (array_key_exists('PRO', $tmptag) && $tmptag['PRO'] > 0) {
++		include_once DOL_DOCUMENT_ROOT . '/comm/propal/class/propal.class.php';
++		$object = new Propal($db);
++		$result = $object->fetch((int) $tmptag['PRO']);
++		if ($result) {
++			$FinalPaymentAmt = $_SESSION["FinalPaymentAmt"];
++
++			$paymentTypeId = 0;
++			if ($paymentmethod == 'paybox') {
++				$paymentTypeId = getDolGlobalInt('PAYBOX_PAYMENT_MODE_FOR_PAYMENTS');
++				$paymentType = 'CB';
++			}
++			if ($paymentmethod == 'paypal') {
++				$paymentTypeId = getDolGlobalInt('PAYPAL_PAYMENT_MODE_FOR_PAYMENTS');
++				$paymentType = 'PAYPAL';
++			}
++			if ($paymentmethod == 'stripe') {
++				$paymentTypeId = getDolGlobalInt('STRIPE_PAYMENT_MODE_FOR_PAYMENTS');
++				$paymentType = 'CB';
++			}
++			if (empty($paymentTypeId)) {
++				dol_syslog("paymentType = ".$paymentType, LOG_DEBUG, 0, '_payment');
++
++				if (empty($paymentType)) {
++					$paymentType = 'CB';
++				}
++				// May return nothing when paymentType means nothing
++				// (for example when paymentType is 'Mark', 'Sole', 'Sale', for paypal)
++				$paymentTypeId = dol_getIdFromCode($db, $paymentType, 'c_paiement', 'code', 'id', 1);
++
++				// If previous line has returned nothing, we force to get the ID of payment of Credit Card (hard coded code 'CB').
++				if (empty($paymentTypeId) || $paymentTypeId < 0) {
++					$paymentTypeId = dol_getIdFromCode($db, 'CB', 'c_paiement', 'code', 'id', 1);
++				}
++			}
++
++			$bankaccountid = 0;
++			if (!$error && isModEnabled("banque")) {
++				if ($paymentmethod == 'paybox') {
++					$bankaccountid = $conf->global->PAYBOX_BANK_ACCOUNT_FOR_PAYMENTS;
++				} elseif ($paymentmethod == 'paypal') {
++					$bankaccountid = $conf->global->PAYPAL_BANK_ACCOUNT_FOR_PAYMENTS;
++				} elseif ($paymentmethod == 'stripe') {
++					$bankaccountid = $conf->global->STRIPE_BANK_ACCOUNT_FOR_PAYMENTS;
++				}
++			}
++
++			// Do action only if $FinalPaymentAmt is set (session variable is cleaned after this page to avoid duplicate actions when page is POST a second time)
++			if (isModEnabled('facture')) {
++				if (!empty($FinalPaymentAmt) && $paymentTypeId > 0) {
++					dol_include_once('mmipayment/class/mmipayment.class.php');
++
++					$objecttype = 'Propal';
++					$id = $object->id;
++					$ref = $object->ref;
++					$infos = [
++						//'date' => dol_now(), // automatique
++						'amount' => $FinalPaymentAmt,
++						'mode' => $paymentTypeId,
++						'num' => $TRANSACTIONID,
++						'note' => 'Etransactions Trans '.$TRANSACTIONID.' pour '.$objecttype.' '.$ref,
++						'accountid' => $bankaccountid,
++						//'chqemetteur' => '', // pas obligatoire
++						//'chqbank' => '', // pas obligatoire
++						'module_oid' => $object->id
++					];
++
++					// @todo chercher si déjà enregistré
++
++					$paiement_id = mmi_payments::add($objecttype, $id, $infos);
++
++				} else {
++					$postactionmessages[] = 'Failed to get a valid value for "amount paid" (' . $FinalPaymentAmt . ') or "payment type id" (' . $paymentTypeId . ') to record the payment of propal ' . $tmptag['PRO'] . '. May be payment was already recorded.';
++					$ispostactionok = -1;
++				}
++			} else {
++				$postactionmessages[] = 'Invoice module is not enable';
++				$ispostactionok = -1;
++			}
++		} else {
++			$postactionmessages[] = 'Proopal paid ' . $tmptag['PRO'] . ' was not found';
++			$ispostactionok = -1;
++		}
+ 	} elseif (array_key_exists('ORD', $tmptag) && $tmptag['ORD'] > 0) {
+ 		include_once DOL_DOCUMENT_ROOT . '/commande/class/commande.class.php';
+ 		$object = new Commande($db);
