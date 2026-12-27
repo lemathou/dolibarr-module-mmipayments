@@ -2,6 +2,8 @@
 
 // Parametres du module. Source unique pour le setup et l'activation.
 $arrayofparameters = array(
+	'MMI_PAYMENTS_PROPAL_ONLINE'=>array('type'=>'yesno', 'enabled'=>1, 'default'=>1),
+	'MMI_PAYMENTS_AMOUNT_ONLY'=>array('type'=>'yesno', 'enabled'=>1, 'default'=>1),
 	'MMIPAYMENTS_INVOICE_PAYMENT_ASSIGN'=>array('type'=>'yesno', 'enabled'=>1, 'default'=>0),
 	'MMIPAYMENTS_INVOICE_PAYMENT_CHANGE_AMOUNT'=>array('type'=>'yesno', 'enabled'=>1, 'default'=>0),
 	'MMIPAYMENTS_CAISSE_USER'=>array('type'=>'user', 'enabled'=>1, 'default'=>0),
