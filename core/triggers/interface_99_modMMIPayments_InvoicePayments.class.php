@@ -95,6 +95,7 @@ class InterfaceInvoicePayments extends DolibarrTriggers
 				break;
 
 
+			case 'LINEBILL_CREATE':
 			case 'LINEBILL_INSERT':
 				$invoice = new Facture($this->db);
 				$invoice->fetch($object->fk_facture);

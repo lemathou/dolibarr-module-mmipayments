@@ -654,7 +654,7 @@ class ActionsMMIPayments extends MMI_Actions_1_0
 				IBAN : <b>'.$account->iban.'</b><br />
 				Code BIC / SWIFT : <b>'.$account->bic.'</b></p>
 				<p>Adresse de la banque / Domiciliation du compte :</p>
-				<p>'.str_replace("\r\n", '<br />', $account->domiciliation).'</p>
+				<p>'.str_replace("\r\n", '<br />', $account->address).'</p>
 				<p>N\'oubliez pas la référence de votre '.$otype.' dans la description du virement :<br /><b>'.$object->ref.'</b></p>'
 				.($object->thirdparty && $object->thirdparty->email ?'<p>Un e-mail contenant ces informations a été envoyé sur votre adresse :<br /><b>'.$object->thirdparty->email.'</b></p>' :'')
 				.'<p><b>Votre commande sera traitée dès réception de votre virement.</b></p>'
